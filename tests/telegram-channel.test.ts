@@ -23,6 +23,7 @@ describe("TelegramChannel against mock Bot API", () => {
   let lastMethod: string;
   let lastJsonBody: Record<string, unknown> | null;
   let lastMultipartRaw: string;
+  let pendingTimers: Set<NodeJS.Timeout>;
 
   beforeEach(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "chatconnect-tg-"));
@@ -30,20 +31,15 @@ describe("TelegramChannel against mock Bot API", () => {
     lastMethod = "";
     lastJsonBody = null;
     lastMultipartRaw = "";
+    pendingTimers = new Set();
 
     server = http.createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       const match = url.pathname.match(/^\/bot[^/]+\/(.+)$/);
       const method = match?.[1] ?? "";
-      lastMethod = method;
 
       const contentType = req.headers["content-type"] ?? "";
       const bodyBuf = await readBody(req);
-      if (contentType.includes("application/json")) {
-        lastJsonBody = JSON.parse(bodyBuf.toString("utf-8")) as Record<string, unknown>;
-      } else if (contentType.includes("multipart/form-data")) {
-        lastMultipartRaw = bodyBuf.toString("utf-8");
-      }
 
       res.writeHead(200, { "Content-Type": "application/json" });
 
@@ -79,11 +75,27 @@ describe("TelegramChannel against mock Bot API", () => {
           );
           return;
         }
-        res.end(JSON.stringify({ ok: true, result: [] }));
+        const timer = setTimeout(() => {
+          pendingTimers.delete(timer);
+          if (!res.writableEnded) {
+            res.end(JSON.stringify({ ok: true, result: [] }));
+          }
+        }, 150);
+        pendingTimers.add(timer);
+        req.on("close", () => {
+          clearTimeout(timer);
+          pendingTimers.delete(timer);
+        });
         return;
       }
 
       if (method === "sendMessage" || method === "sendDocument" || method === "sendPhoto") {
+        lastMethod = method;
+        if (contentType.includes("application/json")) {
+          lastJsonBody = JSON.parse(bodyBuf.toString("utf-8")) as Record<string, unknown>;
+        } else if (contentType.includes("multipart/form-data")) {
+          lastMultipartRaw = bodyBuf.toString("utf-8");
+        }
         res.end(
           JSON.stringify({
             ok: true,
@@ -102,6 +114,10 @@ describe("TelegramChannel against mock Bot API", () => {
   });
 
   afterEach(async () => {
+    for (const timer of pendingTimers) {
+      clearTimeout(timer);
+    }
+    pendingTimers.clear();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
