@@ -13,8 +13,36 @@ import { QqChannel } from "./channels/qq.js";
 import { TelegramChannel } from "./channels/telegram.js";
 import { WeixinChannel } from "./channels/weixin.js";
 import { StateStore } from "./store/state-store.js";
-import type { BridgeStatus } from "./types.js";
+import type { BridgeStatus, UiLocale } from "./types.js";
 import { detectMediaKind } from "./utils/media.js";
+
+const ENTRYPOINT_TITLES: Record<UiLocale, { entrypoint: string; openToolTitle: string }> = {
+  "zh-CN": {
+    entrypoint: "聊天机器人",
+    openToolTitle: "打开聊天机器人控制台",
+  },
+  "zh-TW": {
+    entrypoint: "聊天機器人",
+    openToolTitle: "開啟聊天機器人控制台",
+  },
+  en: {
+    entrypoint: "Chat Bot",
+    openToolTitle: "Open Chat Bot Console",
+  },
+};
+
+function buildDashboardMeta(locale: UiLocale): Record<string, unknown> {
+  const label = ENTRYPOINT_TITLES[locale].entrypoint;
+  return {
+    ui: { resourceUri: APP_URI },
+    "com.google.antigravity/ui": {
+      entrypoints: [
+        { type: "aux_pane", title: label },
+        { type: "global", title: label },
+      ],
+    },
+  };
+}
 
 const APP_URI = "ui://antigravity-chatconnect/dashboard.html";
 const MIME_MCP_APP = "text/html;profile=mcp-app";
@@ -157,27 +185,19 @@ async function main(): Promise<void> {
     ui: { resourceUri: APP_URI },
   };
 
-  const DASHBOARD_META = {
-    ui: { resourceUri: APP_URI },
-    "com.google.antigravity/ui": {
-      entrypoints: [
-        { type: "aux_pane", title: "聊天机器人" },
-        { type: "global", title: "聊天机器人" },
-      ],
-    },
-  };
-
   const APP_ONLY_META = {
     ui: { visibility: ["app"] },
   };
 
-  server.registerTool(
+  const initialLocale = store.getLocale();
+
+  const dashboardTool = server.registerTool(
     "im_open_dashboard",
     {
-      title: "打开聊天机器人控制台",
+      title: ENTRYPOINT_TITLES[initialLocale].openToolTitle,
       description: "Open the interactive Antigravity-ChatConnect dashboard (聊天机器人) for WeChat, QQ & Telegram bots, QR login, sending messages/files, and language switching.",
       inputSchema: {},
-      _meta: DASHBOARD_META,
+      _meta: buildDashboardMeta(initialLocale),
     },
     async () => {
       const state = buildDashboardState(store, weixin, qq, telegram);
@@ -216,7 +236,11 @@ async function main(): Promise<void> {
       _meta: APP_ONLY_META,
     },
     async ({ locale }) => {
-      store.setLocale(locale);
+      const savedLocale = store.setLocale(locale);
+      dashboardTool.update({
+        title: ENTRYPOINT_TITLES[savedLocale].openToolTitle,
+        _meta: buildDashboardMeta(savedLocale),
+      });
       const state = buildDashboardState(store, weixin, qq, telegram);
       return {
         content: [{ type: "text", text: `locale=${state.locale}` }],

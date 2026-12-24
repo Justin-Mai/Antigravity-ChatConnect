@@ -129,7 +129,7 @@ export const MESSAGES: Record<UiLocale, UiMessages> = {
   "zh-CN": {
     brandTitle: "聊天机器人",
     pageTitle: "聊天机器人 — Antigravity-ChatConnect",
-    subtitle: "内置微信、QQ 与 Telegram 机器人控制台（无需打开桌面客户端）",
+    subtitle: "内置微信、QQ 与 Telegram 机器人控制台",
     connecting: "正在连接聊天机器人服务...",
     languageLabel: "界面语言",
     refresh: "刷新",
@@ -234,7 +234,7 @@ export const MESSAGES: Record<UiLocale, UiMessages> = {
   "zh-TW": {
     brandTitle: "聊天機器人",
     pageTitle: "聊天機器人 — Antigravity-ChatConnect",
-    subtitle: "內建微信、QQ 與 Telegram 機器人控制台（無需開啟桌面用戶端）",
+    subtitle: "內建微信、QQ 與 Telegram 機器人控制台",
     connecting: "正在連線聊天機器人服務...",
     languageLabel: "介面語言",
     refresh: "重新整理",
@@ -339,7 +339,7 @@ export const MESSAGES: Record<UiLocale, UiMessages> = {
   en: {
     brandTitle: "Chat Bot",
     pageTitle: "Chat Bot — Antigravity-ChatConnect",
-    subtitle: "Built-in WeChat, QQ & Telegram Bot Console (No desktop client required)",
+    subtitle: "Built-in WeChat, QQ & Telegram Bot Console",
     connecting: "Connecting to Chat Bot service...",
     languageLabel: "Language",
     refresh: "Refresh",

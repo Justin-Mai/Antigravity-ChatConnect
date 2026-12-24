@@ -6,9 +6,22 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 interface JsonRpcResponse {
   jsonrpc: string;
-  id: number;
+  id?: number;
+  method?: string;
   result?: Record<string, unknown>;
   error?: { code: number; message: string };
+}
+
+function getEntrypointTitles(toolsResp: JsonRpcResponse): string[] {
+  const tools = (toolsResp.result?.tools as Array<{
+    name: string;
+    _meta?: Record<string, unknown>;
+  }>) ?? [];
+  const dash = tools.find((t) => t.name === "im_open_dashboard");
+  const uiMeta = dash?._meta?.["com.google.antigravity/ui"] as
+    | { entrypoints?: Array<{ title?: string }> }
+    | undefined;
+  return (uiMeta?.entrypoints ?? []).map((e) => e.title ?? "");
 }
 
 function createRpcClient(serverPath: string, dataDir: string) {
@@ -18,6 +31,7 @@ function createRpcClient(serverPath: string, dataDir: string) {
 
   let stdoutBuf = "";
   const nonJsonLines: string[] = [];
+  const notifications: string[] = [];
   const pending = new Map<number, (msg: JsonRpcResponse) => void>();
   let nextId = 1;
 
@@ -34,6 +48,8 @@ function createRpcClient(serverPath: string, dataDir: string) {
           const resolve = pending.get(parsed.id)!;
           pending.delete(parsed.id);
           resolve(parsed);
+        } else if (typeof parsed.method === "string" && parsed.id === undefined) {
+          notifications.push(parsed.method);
         }
       } catch {
         nonJsonLines.push(trimmed);
@@ -69,7 +85,7 @@ function createRpcClient(serverPath: string, dataDir: string) {
       child.kill();
     });
 
-  return { request, notify, close, nonJsonLines };
+  return { request, notify, close, nonJsonLines, notifications };
 }
 
 describe("MCP Server stdio E2E", () => {
@@ -114,6 +130,7 @@ describe("MCP Server stdio E2E", () => {
       expect(names).toContain("im_save_contact_alias");
       expect(names).toContain("im_list_contacts");
       expect(names).toContain("im_get_messages");
+      expect(getEntrypointTitles(toolsResp)).toEqual(["聊天机器人", "聊天机器人"]);
 
       const resList = await client.request("resources/list");
       const resources = (resList.result?.resources as Array<{ uri: string; mimeType: string }>) ?? [];
@@ -146,13 +163,17 @@ describe("MCP Server stdio E2E", () => {
       expect((dash.result?.structuredContent as { locale: string; status: { dataDir: string } }).locale).toBe("zh-CN");
       expect((dash.result?.structuredContent as { status: { dataDir: string } }).status.dataDir).toBe(tmpDir);
 
-      // Verify language switching persists via im_app_set_locale
+      // Verify language switching persists via im_app_set_locale and updates entrypoint titles
       const setTw = await client.request("tools/call", {
         name: "im_app_set_locale",
         arguments: { locale: "zh-TW" },
       });
       expect(setTw.error).toBeUndefined();
       expect((setTw.result?.structuredContent as { locale: string }).locale).toBe("zh-TW");
+      expect(client.notifications).toContain("notifications/tools/list_changed");
+
+      const toolsTw = await client.request("tools/list");
+      expect(getEntrypointTitles(toolsTw)).toEqual(["聊天機器人", "聊天機器人"]);
 
       const setEn = await client.request("tools/call", {
         name: "im_app_set_locale",
@@ -160,6 +181,9 @@ describe("MCP Server stdio E2E", () => {
       });
       expect(setEn.error).toBeUndefined();
       expect((setEn.result?.structuredContent as { locale: string }).locale).toBe("en");
+
+      const toolsEn = await client.request("tools/list");
+      expect(getEntrypointTitles(toolsEn)).toEqual(["Chat Bot", "Chat Bot"]);
 
       const dashAfter = await client.request("tools/call", { name: "im_open_dashboard", arguments: {} });
       expect((dashAfter.result?.structuredContent as { locale: string }).locale).toBe("en");
