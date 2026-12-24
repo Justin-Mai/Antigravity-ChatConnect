@@ -1,0 +1,43 @@
+{
+  "name": "antigravity-chatconnect",
+  "version": "1.0.0",
+  "description": "Built-in QQ Bot and WeChat (Tencent iLink ClawBot) messaging plugin for Google Antigravity with MCP tools, interactive QR login UI, and CLI.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "mcp",
+    "mcp-app",
+    "qq-bot",
+    "wechat-bot",
+    "ilink",
+    "clawbot"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:server": "node scripts/build.mjs --only=server",
+    "build:ui": "node scripts/build.mjs --only=ui",
+    "build:cli": "node scripts/build.mjs --only=cli",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "install-plugin": "node scripts/install-plugin.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tencent-connect/qqbot-connector": "1.2.0",
+    "@tencent-connect/qqbot-nodejs": "^1.1.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Antigravity-ChatConnect",
+  "displayName": "聊天机器人",
+  "version": "1.0.0",
+  "description": "内置微信（iLink ClawBot）、QQ 机器人与 Telegram 机器人插件，无需打开电脑版客户端，直接收发消息、.md 文档、图片与文件，支持简体中文、繁体中文与英文控制台。",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Antigravity-ChatConnect"
+  },
+  "suggestedPrompts": [
+    "打开聊天机器人控制台并扫码连接微信、QQ 或配置 Telegram",
+    "通过微信 / QQ / Telegram 机器人给我发消息：任务已完成",
+    "用聊天机器人把 README.md 作为文件发给我"
+  ]
+}
